@@ -214,7 +214,6 @@
                 <option value="Mecânica">Mecânica</option>
             </select>
         </div>
-
         <div class="card border-blue">
             <h3>Líder / Encarregado <span>*</span></h3>
             <div class="tip-box">💡 Selecione o supervisor responsável pela execução direta do serviço.</div>
@@ -273,7 +272,6 @@
             <div class="tip-box">💡 Registre faltas, atrasos ou paralisações climáticas. Se estiver tudo normal, digite "Nenhum".</div>
             <input type="text" id="impactos" placeholder="Digite os impactos identificados ou escreva 'Nenhum'" required>
         </div>
-
         <div id="camposExclusivosCheckout" class="hidden">
             <div class="card border-blue">
                 <h3>Projeto <span>*</span></h3>
@@ -333,7 +331,7 @@
 
         <div class="btn-group">
             <button type="button" class="main-btn btn-blue" onclick="forcarMensagemManual()">📋 Montar Msg</button>
-            <button type="button" id="btnEnviarPrincipal" class="main-btn btn-green" onclick="enviarGrupo()">🟢 Enviar Check-in / WhatsApp</button>
+            <button type="button" id="btnEnviarPrincipal" class="main-btn btn-green" onclick="enviarGrupo()">🟢 Salvar Check-in / Copiar Msg</button>
         </div>
     </form>
 </div>
@@ -411,7 +409,7 @@
             painelSelecao.classList.add('hidden');
             camposCheckout.classList.add('hidden');
             form.classList.remove('hidden');
-            btnEnviar.innerHTML = "🟢 Enviar Check-in / WhatsApp";
+            btnEnviar.innerHTML = "🟢 Salvar Check-in / Copiar Msg";
 
             idsCheckout.forEach(id => {
                 const el = document.getElementById(id);
@@ -422,7 +420,7 @@
             btnCheckin.classList.remove('active-checkin');
             painelSelecao.classList.remove('hidden');
             camposCheckout.classList.remove('hidden');
-            btnEnviar.innerHTML = "🟠 Finalizar Check-out / WhatsApp";
+            btnEnviar.innerHTML = "🟠 Finalizar Check-out / Copiar Msg";
 
             if (!document.getElementById('idServicoAtual').value) {
                 form.classList.add('hidden');
@@ -460,6 +458,7 @@
         })
         .catch(err => console.error("Erro ao carregar banco de dados: " + err));
     }
+
     function listarRdosDoLider() {
         const liderSelecionado = document.getElementById('filtroLiderCheckout').value;
         const containerLista = document.getElementById('listaRdosLider');
@@ -495,7 +494,6 @@
             containerLista.appendChild(div);
         });
     }
-
     function selecionarRdoParaCheckout(rdo) {
         document.querySelectorAll('.rdo-pendente-card').forEach(c => c.classList.remove('selected'));
         const cardAtivo = document.getElementById(`card-rdo-${rdo.id}`);
@@ -608,7 +606,6 @@
             });
         }
     }
-
     function obterDados(callback) {
         let colabs = [];
         document.querySelectorAll('input[name="colab"]:checked').forEach(function(cb) { colabs.push(cb.value); });
@@ -660,7 +657,7 @@
             return;
         }
 
-              let promessas = [];
+        let promessas = [];
         for (let i = 0; i < arquivos.length; i++) {
             let arquivo = arquivos[i];
             let processarEComprimir = new Promise((resolve) => {
@@ -752,7 +749,6 @@
         }
         navigator.clipboard.writeText(msgPronta);
     }
-
     function forcarMensagemManual() {
         const form = document.getElementById('rdoForm');
         if(!form.checkValidity()) { alert("Preencha os campos obrigatórios!"); form.reportValidity(); return; }
@@ -769,8 +765,8 @@
             botaoVerde.style.opacity = "1";
             botaoVerde.style.cursor = "pointer";
             botaoVerde.innerHTML = modoAtual === "CHECK-IN" 
-                ? "🟢 Enviar Check-in / WhatsApp" 
-                : "🟠 Finalizar Check-out / WhatsApp";
+                ? "🟢 Salvar Check-in / Copiar Msg" 
+                : "🟠 Finalizar Check-out / Copiar Msg";
         }
     }
 
@@ -787,7 +783,6 @@
         if (botaoVerde.disabled || botaoVerde.innerHTML.includes("⏳")) return;
 
         const urlPlanilha = document.getElementById('scriptUrl').value;
-        const linkWhatsapp = document.getElementById('whatsappLink').value || "https://whatsapp.com";
 
         botaoVerde.disabled = true;
         botaoVerde.style.opacity = "0.5";
@@ -806,8 +801,8 @@
 
             const finalizarELimpar = function() {
                 const msgSucesso = modoAtual === "CHECK-IN"
-                    ? "Check-in registrado com sucesso!\n\nO comprovante foi copiado. Clique em OK para abrir o WhatsApp."
-                    : `Check-out do RDO #${dados.idServico} concluído com sucesso!\n\nO RDO completo foi copiado. Clique em OK para abrir o WhatsApp.`;
+                    ? "Check-in registrado com sucesso!\n\nO comprovante foi copiado para a sua área de transferência. Agora você pode colá-lo manualmente onde desejar."
+                    : `Check-out do RDO #${dados.idServico} concluído com sucesso!\n\nO RDO completo foi copiado para a sua área de transferência. Agora você pode colá-lo manualmente onde desejar.`;
 
                 alert(msgSucesso);
 
@@ -846,7 +841,6 @@
                 }
 
                 resetarBotaoVerde();
-                window.open(linkWhatsapp, '_blank');
             };
 
             if(urlPlanilha) {
@@ -890,4 +884,3 @@
 </script>
 </body>
 </html>
-    
