@@ -331,7 +331,7 @@
 
         <div class="btn-group">
             <button type="button" class="main-btn btn-blue" onclick="forcarMensagemManual()">📋 Montar Msg</button>
-            <button type="button" id="btnEnviarPrincipal" class="main-btn btn-green" onclick="enviarGrupo()">🟢 Salvar Check-in / Copiar Msg</button>
+            <button type="button" id="btnEnviarPrincipal" class="main-btn btn-green" onclick="enviarGrupo()">🟢 Salvar Check-in / Copiar Msg WhatsApp</button>
         </div>
     </form>
 </div>
@@ -409,7 +409,7 @@
             painelSelecao.classList.add('hidden');
             camposCheckout.classList.add('hidden');
             form.classList.remove('hidden');
-            btnEnviar.innerHTML = "🟢 Salvar Check-in / Copiar Msg";
+            btnEnviar.innerHTML = "🟢 Salvar Check-in / Copiar Msg WhatsApp";
 
             idsCheckout.forEach(id => {
                 const el = document.getElementById(id);
@@ -420,7 +420,7 @@
             btnCheckin.classList.remove('active-checkin');
             painelSelecao.classList.remove('hidden');
             camposCheckout.classList.remove('hidden');
-            btnEnviar.innerHTML = "🟠 Finalizar Check-out / Copiar Msg";
+            btnEnviar.innerHTML = "🟠 Finalizar Check-out / Copiar Msg WhatsApp";
 
             if (!document.getElementById('idServicoAtual').value) {
                 form.classList.add('hidden');
@@ -765,8 +765,8 @@
             botaoVerde.style.opacity = "1";
             botaoVerde.style.cursor = "pointer";
             botaoVerde.innerHTML = modoAtual === "CHECK-IN" 
-                ? "🟢 Salvar Check-in / Copiar Msg" 
-                : "🟠 Finalizar Check-out / Copiar Msg";
+                ? "🟢 Salvar Check-in / Copiar Msg WhatsApp" 
+                : "🟠 Finalizar Check-out / Copiar Msg WhatsApp";
         }
     }
 
