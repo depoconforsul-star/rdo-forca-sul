@@ -345,7 +345,23 @@
     let rdosAbertos = [];
     let colabsDoRdoEmEdicao = [];
 
-    window.onload = function() {
+    function obterDataHojeFormatada() {
+        const agora = new Date();
+        const offsetMinutos = agora.getTimezoneOffset();
+        const dataLocal = new Date(agora.getTime() - (offsetMinutos * 60000));
+        return dataLocal.toISOString().split('T')[0];
+    }
+
+    function definirDataHoje(forcarAtualizacao = false) {
+        const inputData = document.getElementById('dataRelatorio');
+        if (inputData && (forcarAtualizacao || !inputData.value)) {
+            const hojeStr = obterDataHojeFormatada();
+            inputData.value = hojeStr;
+            inputData.setAttribute('value', hojeStr);
+        }
+    }
+
+    function inicializarPagina() {
         const urlParams = new URLSearchParams(window.location.search);
         const urlDoLink = urlParams.get('url');
         if (urlDoLink) {
@@ -361,20 +377,32 @@
             document.getElementById('whatsappLink').value = localStorage.getItem('whatsappLink');
         }
 
-        definirDataHoje();
+        definirDataHoje(true);
         aplicarRegrasDeModo();
         carregarDadosPlanilha();
-    };
+    }
 
-    function definirDataHoje() {
-        const inputData = document.getElementById('dataRelatorio');
-        if (inputData && !inputData.value) {
-            const hoje = new Date();
-            const ano = hoje.getFullYear();
-            const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-            const dia = String(hoje.getDate()).padStart(2, '0');
-            inputData.value = `${ano}-${mes}-${dia}`;
+    document.addEventListener('DOMContentLoaded', inicializarPagina);
+    window.addEventListener('load', function() {
+        definirDataHoje(false);
+    });
+
+    function normalizarDataParaInput(valorData) {
+        if (!valorData) return obterDataHojeFormatada();
+        const str = String(valorData).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+            return str;
         }
+        if (str.includes('T')) {
+            return str.split('T')[0];
+        }
+        if (str.includes('/')) {
+            const partes = str.split('/');
+            if (partes.length === 3) {
+                return `${partes[2].padStart(4, '20')}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
+            }
+        }
+        return obterDataHojeFormatada();
     }
 
     function alterarModo(novoModo) {
@@ -383,9 +411,10 @@
         document.getElementById('idServicoAtual').value = "";
         document.getElementById('rdoForm').reset();
         document.getElementById('colaboradores-selecionados').innerHTML = "";
-        document.getElementById('previewArea').style.display = "none";
+        const preview = document.getElementById('previewArea');
+        if (preview) preview.style.display = "none";
         document.getElementById('bannerEdicaoCheckout').classList.add('hidden');
-        definirDataHoje();
+        definirDataHoje(true);
         aplicarRegrasDeModo();
         renderizarColaboradoresDisponiveis();
 
@@ -436,7 +465,7 @@
 
     function carregarDadosPlanilha() {
         const urlPlanilha = document.getElementById('scriptUrl').value;
-        if (!urlPlanilha) return;
+        if (!urlPlanilha || urlPlanilha === "COLE_AQUI_SUA_URL_DO_SCRIPT_EXEC") return;
 
         fetch(urlPlanilha)
         .then(res => res.json())
@@ -478,7 +507,8 @@
         }
 
         meusRdos.forEach(rdo => {
-            const [ano, mes, dia] = rdo.dataRelatorio ? rdo.dataRelatorio.split('-') : ["", "", ""];
+            const dataIso = normalizarDataParaInput(rdo.dataRelatorio);
+            const [ano, mes, dia] = dataIso ? dataIso.split('-') : ["", "", ""];
             const dataBr = dia ? `${dia}/${mes}/${ano}` : rdo.dataRelatorio;
 
             const div = document.createElement('div');
@@ -495,6 +525,7 @@
             containerLista.appendChild(div);
         });
     }
+
     function selecionarRdoParaCheckout(rdo) {
         document.querySelectorAll('.rdo-pendente-card').forEach(c => c.classList.remove('selected'));
         const cardAtivo = document.getElementById(`card-rdo-${rdo.id}`);
@@ -505,7 +536,7 @@
         document.getElementById('bannerEdicaoCheckout').classList.remove('hidden');
         document.getElementById('rdoForm').classList.remove('hidden');
 
-        document.getElementById('dataRelatorio').value = rdo.dataRelatorio;
+        document.getElementById('dataRelatorio').value = normalizarDataParaInput(rdo.dataRelatorio);
         document.getElementById('disciplina').value = rdo.disciplina;
         document.getElementById('lider').value = rdo.lider;
         document.getElementById('usina').value = rdo.usina;
@@ -607,12 +638,14 @@
             });
         }
     }
+
     function obterDados(callback) {
         let colabs = [];
         document.querySelectorAll('input[name="colab"]:checked').forEach(function(cb) { colabs.push(cb.value); });
 
         if (colabs.length === 0) {
             alert("⚠️ Selecione pelo menos 1 colaborador disponível!");
+            resetarBotaoVerde();
             return;
         }
 
@@ -668,7 +701,7 @@
                     reader.onerror = function() { resolve(null); };
                     reader.onloadend = function() {
                         let partesBase64 = reader.result ? reader.result.split(',') : [];
-                        let conteudoBase64 = partesBase64.length > 1 ? partesBase64.at(1) : "";
+                        let conteudoBase64 = partesBase64.length > 1 ? partesBase64[1] : "";
                         let nomeArquivo = arquivo.name.toLowerCase().endsWith('.pdf') ? arquivo.name : arquivo.name + ".pdf";
                         resolve({
                             base64: conteudoBase64,
@@ -704,7 +737,7 @@
                             
                             let base64Comprimido = canvas.toDataURL('image/jpeg', 0.7);
                             let partesBase64 = base64Comprimido.split(',');
-                            let conteudoBase64 = partesBase64.length > 1 ? partesBase64.at(1) : "";
+                            let conteudoBase64 = partesBase64.length > 1 ? partesBase64[1] : "";
                             
                             resolve({
                                 base64: conteudoBase64, 
@@ -734,65 +767,33 @@
         }
 
         if (d.modo === "CHECK-IN") {
-            msgPronta = "🟢 *CHECK-IN RDO - CONSÓRCIO FORÇA SUL*
-
-";
-            msgPronta += `📅 *Data:* ${dataFormatada}
-`;
-            msgPronta += `⚙️ *Disciplina:* ${d.disciplina}
-`;
-            msgPronta += `👤 *Líder:* ${d.lider}
-`;
-            msgPronta += `🏢 *Usina:* ${d.usina} | *Subárea:* ${d.subarea}
-`;
-            msgPronta += `🕵️‍♂️ *Fiscal:* ${d.fiscal}
-
-`;
-            msgPronta += `👥 *Equipe:* ${d.colaboradores}
-`;
-            msgPronta += `🚜 *Equipamento:* ${d.equipamento}
-`;
-            msgPronta += `📝 *Atividade Programada:* ${d.atividade}
-`;
-            msgPronta += `🛑 *Impactos M.O:* ${d.impactos}
-`;
+            msgPronta = "🟢 *CHECK-IN RDO - CONSÓRCIO FORÇA SUL*\n\n";
+            msgPronta += `📅 *Data:* ${dataFormatada}\n`;
+            msgPronta += `⚙️ *Disciplina:* ${d.disciplina}\n`;
+            msgPronta += `👤 *Líder:* ${d.lider}\n`;
+            msgPronta += `🏢 *Usina:* ${d.usina} | *Subárea:* ${d.subarea}\n`;
+            msgPronta += `🕵️‍♂️ *Fiscal:* ${d.fiscal}\n\n`;
+            msgPronta += `👥 *Equipe:* ${d.colaboradores}\n`;
+            msgPronta += `🚜 *Equipamento:* ${d.equipamento}\n`;
+            msgPronta += `📝 *Atividade Programada:* ${d.atividade}\n`;
+            msgPronta += `🛑 *Impactos M.O:* ${d.impactos}\n`;
         } else {
-            msgPronta = "🟠 *CHECK-OUT RDO - CONSÓRCIO FORÇA SUL*
-
-";
-            if (d.idServico) msgPronta += `🆔 *RDO Nº:* ${d.idServico}
-`;
-            msgPronta += `📅 *Data do Relatório:* ${dataFormatada}
-`;
-            msgPronta += `⚙️ *Disciplina:* ${d.disciplina}
-`;
-            msgPronta += `👤 *Líder:* ${d.lider}
-`;
-            msgPronta += `🏢 *Usina:* ${d.usina} | *Subárea:* ${d.subarea}
-`;
-            msgPronta += `🕵️‍♂️ *Fiscal:* ${d.fiscal}
-
-`;
-            msgPronta += `📁 *Projeto:* ${d.projeto}
-`;
-            msgPronta += `👥 *Equipe:* ${d.colaboradores}
-
-`;
-            msgPronta += `📊 *Tipo:* ${d.hhProducao} | 🚜 *Equipamento:* ${d.equipamento}
-`;
-            msgPronta += `📝 *Atividade:* ${d.atividade}
-`;
-            msgPronta += `⚠️ *Desvios:* ${d.desvios}
-`;
-            msgPronta += `🛑 *Impactos M.O:* ${d.impactos}
-
-`;
-            msgPronta += `📌 *Status:* ${d.statusAtividade}
-`;
-            msgPronta += `📦 *Materiais Pendentes:* ${d.materialsPendentes}
-`;
-            msgPronta += `🔍 *Obs:* ${d.observacoes}
-`;
+            msgPronta = "🟠 *CHECK-OUT RDO - CONSÓRCIO FORÇA SUL*\n\n";
+            if (d.idServico) msgPronta += `🆔 *RDO Nº:* ${d.idServico}\n`;
+            msgPronta += `📅 *Data do Relatório:* ${dataFormatada}\n`;
+            msgPronta += `⚙️ *Disciplina:* ${d.disciplina}\n`;
+            msgPronta += `👤 *Líder:* ${d.lider}\n`;
+            msgPronta += `🏢 *Usina:* ${d.usina} | *Subárea:* ${d.subarea}\n`;
+            msgPronta += `🕵️‍♂️ *Fiscal:* ${d.fiscal}\n\n`;
+            msgPronta += `📁 *Projeto:* ${d.projeto}\n`;
+            msgPronta += `👥 *Equipe:* ${d.colaboradores}\n\n`;
+            msgPronta += `📊 *Tipo:* ${d.hhProducao} | 🚜 *Equipamento:* ${d.equipamento}\n`;
+            msgPronta += `📝 *Atividade:* ${d.atividade}\n`;
+            msgPronta += `⚠️ *Desvios:* ${d.desvios}\n`;
+            msgPronta += `🛑 *Impactos M.O:* ${d.impactos}\n\n`;
+            msgPronta += `📌 *Status:* ${d.statusAtividade}\n`;
+            msgPronta += `📦 *Materiais Pendentes:* ${d.materialsPendentes}\n`;
+            msgPronta += `🔍 *Obs:* ${d.observacoes}\n`;
         }
 
         const preview = document.getElementById('previewArea');
@@ -800,8 +801,13 @@
             preview.innerText = msgPronta;
             preview.style.display = "block";
         }
-        navigator.clipboard.writeText(msgPronta);
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(msgPronta).catch(() => {});
+            }
+        } catch (e) {}
     }
+
     function forcarMensagemManual() {
         const form = document.getElementById('rdoForm');
         if(!form.checkValidity()) { alert("Preencha os campos obrigatórios!"); form.reportValidity(); return; }
@@ -854,12 +860,8 @@
 
             const finalizarELimpar = function() {
                 const msgSucesso = modoAtual === "CHECK-IN"
-                    ? "Check-in registrado com sucesso!
-
-O comprovante foi copiado para a sua área de transferência. Agora você pode colá-lo manualmente onde desejar."
-                    : `Check-out do RDO #${dados.idServico} concluído com sucesso!
-
-O RDO completo foi copiado para a sua área de transferência. Agora você pode colá-lo manualmente onde desejar.`;
+                    ? "Check-in registrado com sucesso!\n\nO comprovante foi copiado para a sua área de transferência. Agora você pode colá-lo manualmente onde desejar."
+                    : `Check-out do RDO #${dados.idServico} concluído com sucesso!\n\nO RDO completo foi copiado para a sua área de transferência. Agora você pode colá-lo manualmente onde desejar.`;
 
                 alert(msgSucesso);
 
@@ -889,7 +891,7 @@ O RDO completo foi copiado para a sua área de transferência. Agora você pode 
                 const preview = document.getElementById('previewArea');
                 if (preview) preview.style.display = "none";
 
-                definirDataHoje();
+                definirDataHoje(true);
                 aplicarRegrasDeModo();
                 renderizarColaboradoresDisponiveis();
 
@@ -900,7 +902,7 @@ O RDO completo foi copiado para a sua área de transferência. Agora você pode 
                 resetarBotaoVerde();
             };
 
-            if(urlPlanilha) {
+            if(urlPlanilha && urlPlanilha !== "COLE_AQUI_SUA_URL_DO_SCRIPT_EXEC") {
                 fetch(urlPlanilha, {
                     method: "POST",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
