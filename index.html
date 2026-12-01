@@ -58,8 +58,9 @@
         .header-card p { margin: 5px 0 0 0; opacity: 0.9; font-size: 13px; }
         .admin-btn {
             position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.2);
-            color: white; border: none; padding: 4px 10px; border-radius: 4px;
+            color: white; border: none; padding: 6px 12px; border-radius: 4px;
             cursor: pointer; font-size: 11px; font-weight: bold; transition: 0.2s;
+            z-index: 10;
         }
         .admin-btn:hover { background: var(--logo-orange); }
         .mode-switcher {
@@ -155,7 +156,7 @@
 <body>
 <div class="container">
     <div class="header-card">
-        <button class="admin-btn" onclick="toggleAdmin()">Acessar Painel</button>
+        <button type="button" class="admin-btn" onclick="toggleAdmin()">Acessar Painel</button>
         <img src="logo.png" alt="Logo Força Sul" class="brand-logo" onerror="this.style.display='none'">
         <div class="header-text">
             <h1>RDO - Consórcio Força Sul</h1>
@@ -169,7 +170,7 @@
         <input type="text" id="scriptUrl" placeholder="Link da implantação /exec" style="margin-bottom: 10px;">
         <label>Link do Grupo WhatsApp:</label>
         <input type="text" id="whatsappLink" value="https://whatsapp.com" style="margin-bottom: 10px;">
-        <button onclick="saveAdmin()" style="padding: 8px 15px; background: var(--logo-blue); color: white; border: none; border-radius: 4px; cursor: pointer;">Salvar</button>
+        <button type="button" onclick="saveAdmin()" style="padding: 8px 15px; background: var(--logo-blue); color: white; border: none; border-radius: 4px; cursor: pointer;">Salvar</button>
     </div>
 
     <div class="mode-switcher">
@@ -346,35 +347,52 @@
     let colabsDoRdoEmEdicao = [];
 
     function obterDataHojeFormatada() {
-        const agora = new Date();
-        const offsetMinutos = agora.getTimezoneOffset();
-        const dataLocal = new Date(agora.getTime() - (offsetMinutos * 60000));
-        return dataLocal.toISOString().split('T')[0];
+        const hoje = new Date();
+        const ano = hoje.getFullYear();
+        const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+        const dia = String(hoje.getDate()).padStart(2, '0');
+        return `${ano}-${mes}-${dia}`;
     }
 
-    function definirDataHoje(forcarAtualizacao = false) {
+    function definirDataHoje(forcar) {
         const inputData = document.getElementById('dataRelatorio');
-        if (inputData && (forcarAtualizacao || !inputData.value)) {
-            const hojeStr = obterDataHojeFormatada();
-            inputData.value = hojeStr;
-            inputData.setAttribute('value', hojeStr);
+        if (inputData && (forcar || !inputData.value)) {
+            inputData.value = obterDataHojeFormatada();
         }
     }
 
-    function inicializarPagina() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const urlDoLink = urlParams.get('url');
-        if (urlDoLink) {
-            localStorage.setItem('scriptUrl', urlDoLink);
+    function normalizarDataIso(valor) {
+        if (!valor) return obterDataHojeFormatada();
+        const str = String(valor).trim();
+        if (str.indexOf('/') !== -1) {
+            const partes = str.split('/');
+            if (partes.length === 3) {
+                return `${partes[2]}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
+            }
         }
+        return str.substring(0, 10);
+    }
 
-        const urlSalva = localStorage.getItem('scriptUrl') || URL_SCRIPT_PADRAO;
-        if (urlSalva && urlSalva !== "COLE_AQUI_SUA_URL_DO_SCRIPT_EXEC") {
-            document.getElementById('scriptUrl').value = urlSalva;
-        }
+    function iniciarAplicacao() {
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlDoLink = urlParams.get('url');
+            if (urlDoLink) {
+                localStorage.setItem('scriptUrl', urlDoLink);
+            }
 
-        if (localStorage.getItem('whatsappLink')) {
-            document.getElementById('whatsappLink').value = localStorage.getItem('whatsappLink');
+            const urlSalva = localStorage.getItem('scriptUrl') || URL_SCRIPT_PADRAO;
+            if (urlSalva && urlSalva !== "COLE_AQUI_SUA_URL_DO_SCRIPT_EXEC") {
+                const elScript = document.getElementById('scriptUrl');
+                if (elScript) elScript.value = urlSalva;
+            }
+
+            if (localStorage.getItem('whatsappLink')) {
+                const elWhats = document.getElementById('whatsappLink');
+                if (elWhats) elWhats.value = localStorage.getItem('whatsappLink');
+            }
+        } catch (e) {
+            console.error("Aviso localStorage:", e);
         }
 
         definirDataHoje(true);
@@ -382,38 +400,26 @@
         carregarDadosPlanilha();
     }
 
-    document.addEventListener('DOMContentLoaded', inicializarPagina);
-    window.addEventListener('load', function() {
-        definirDataHoje(false);
-    });
-
-    function normalizarDataParaInput(valorData) {
-        if (!valorData) return obterDataHojeFormatada();
-        const str = String(valorData).trim();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-            return str;
-        }
-        if (str.includes('T')) {
-            return str.split('T')[0];
-        }
-        if (str.includes('/')) {
-            const partes = str.split('/');
-            if (partes.length === 3) {
-                return `${partes[2].padStart(4, '20')}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
-            }
-        }
-        return obterDataHojeFormatada();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', iniciarAplicacao);
+    } else {
+        iniciarAplicacao();
     }
 
     function alterarModo(novoModo) {
         modoAtual = novoModo;
         colabsDoRdoEmEdicao = [];
-        document.getElementById('idServicoAtual').value = "";
-        document.getElementById('rdoForm').reset();
-        document.getElementById('colaboradores-selecionados').innerHTML = "";
-        const preview = document.getElementById('previewArea');
-        if (preview) preview.style.display = "none";
-        document.getElementById('bannerEdicaoCheckout').classList.add('hidden');
+        const elId = document.getElementById('idServicoAtual');
+        if (elId) elId.value = "";
+        const elForm = document.getElementById('rdoForm');
+        if (elForm) elForm.reset();
+        const elChips = document.getElementById('colaboradores-selecionados');
+        if (elChips) elChips.innerHTML = "";
+        const elPreview = document.getElementById('previewArea');
+        if (elPreview) elPreview.style.display = "none";
+        const elBanner = document.getElementById('bannerEdicaoCheckout');
+        if (elBanner) elBanner.classList.add('hidden');
+        
         definirDataHoje(true);
         aplicarRegrasDeModo();
         renderizarColaboradoresDisponiveis();
@@ -434,25 +440,26 @@
         const idsCheckout = ['projeto', 'hhProducao', 'desvios', 'fotos'];
 
         if (modoAtual === "CHECK-IN") {
-            btnCheckin.classList.add('active-checkin');
-            btnCheckout.classList.remove('active-checkout');
-            painelSelecao.classList.add('hidden');
-            camposCheckout.classList.add('hidden');
-            form.classList.remove('hidden');
-            btnEnviar.innerHTML = "🟢 Salvar Check-in / Copiar Msg WhatsApp";
+            if (btnCheckin) btnCheckin.classList.add('active-checkin');
+            if (btnCheckout) btnCheckout.classList.remove('active-checkout');
+            if (painelSelecao) painelSelecao.classList.add('hidden');
+            if (camposCheckout) camposCheckout.classList.add('hidden');
+            if (form) form.classList.remove('hidden');
+            if (btnEnviar) btnEnviar.innerHTML = "🟢 Salvar Check-in / Copiar Msg WhatsApp";
 
             idsCheckout.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.required = false;
             });
         } else {
-            btnCheckout.classList.add('active-checkout');
-            btnCheckin.classList.remove('active-checkin');
-            painelSelecao.classList.remove('hidden');
-            camposCheckout.classList.remove('hidden');
-            btnEnviar.innerHTML = "🟠 Finalizar Check-out / Copiar Msg WhatsApp";
+            if (btnCheckout) btnCheckout.classList.add('active-checkout');
+            if (btnCheckin) btnCheckin.classList.remove('active-checkin');
+            if (painelSelecao) painelSelecao.classList.remove('hidden');
+            if (camposCheckout) camposCheckout.classList.remove('hidden');
+            if (btnEnviar) btnEnviar.innerHTML = "🟠 Finalizar Check-out / Copiar Msg WhatsApp";
 
-            if (!document.getElementById('idServicoAtual').value) {
+            const idAtual = document.getElementById('idServicoAtual');
+            if (form && (!idAtual || !idAtual.value)) {
                 form.classList.add('hidden');
             }
 
@@ -464,7 +471,8 @@
     }
 
     function carregarDadosPlanilha() {
-        const urlPlanilha = document.getElementById('scriptUrl').value;
+        const elScript = document.getElementById('scriptUrl');
+        const urlPlanilha = elScript ? elScript.value : "";
         if (!urlPlanilha || urlPlanilha === "COLE_AQUI_SUA_URL_DO_SCRIPT_EXEC") return;
 
         fetch(urlPlanilha)
@@ -492,6 +500,7 @@
     function listarRdosDoLider() {
         const liderSelecionado = document.getElementById('filtroLiderCheckout').value;
         const containerLista = document.getElementById('listaRdosLider');
+        if (!containerLista) return;
         containerLista.innerHTML = "";
 
         if (!liderSelecionado) {
@@ -499,7 +508,7 @@
             return;
         }
 
-        const meusRdos = rdosAbertos.filter(r => r.lider.trim().toLowerCase() === liderSelecionado.trim().toLowerCase());
+        const meusRdos = rdosAbertos.filter(r => r.lider && r.lider.trim().toLowerCase() === liderSelecionado.trim().toLowerCase());
 
         if (meusRdos.length === 0) {
             containerLista.innerHTML = `<div style='color:#006633;background:#e6f7ed;padding:12px;border-radius:6px;font-size:13px;'>✅ Nenhum RDO pendente de Check-out para <b>${liderSelecionado}</b>!</div>`;
@@ -507,7 +516,7 @@
         }
 
         meusRdos.forEach(rdo => {
-            const dataIso = normalizarDataParaInput(rdo.dataRelatorio);
+            const dataIso = normalizarDataIso(rdo.dataRelatorio);
             const [ano, mes, dia] = dataIso ? dataIso.split('-') : ["", "", ""];
             const dataBr = dia ? `${dia}/${mes}/${ano}` : rdo.dataRelatorio;
 
@@ -536,7 +545,7 @@
         document.getElementById('bannerEdicaoCheckout').classList.remove('hidden');
         document.getElementById('rdoForm').classList.remove('hidden');
 
-        document.getElementById('dataRelatorio').value = normalizarDataParaInput(rdo.dataRelatorio);
+        document.getElementById('dataRelatorio').value = normalizarDataIso(rdo.dataRelatorio);
         document.getElementById('disciplina').value = rdo.disciplina;
         document.getElementById('lider').value = rdo.lider;
         document.getElementById('usina').value = rdo.usina;
@@ -566,6 +575,7 @@
         const containerChips = document.getElementById('colaboradores-selecionados');
         const dataSelecionada = document.getElementById('dataRelatorio').value;
         
+        if (!containerColab) return;
         containerColab.innerHTML = "";
         if (containerChips) containerChips.innerHTML = "";
 
@@ -803,9 +813,11 @@
         }
         try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(msgPronta).catch(() => {});
+                navigator.clipboard.writeText(msgPronta).catch(function() {});
             }
-        } catch (e) {}
+        } catch (err) {
+            console.warn("Aviso clipboard:", err);
+        }
     }
 
     function forcarMensagemManual() {
@@ -926,7 +938,7 @@
         if (senha === "2026") { 
             const painel = document.getElementById('adminPanel');
             if (painel) painel.classList.toggle('hidden'); 
-        } else { 
+        } else if (senha !== null) { 
             alert("Senha incorreta!"); 
         }
     }
@@ -934,10 +946,13 @@
     function saveAdmin() {
         const urlScript = document.getElementById('scriptUrl').value;
         const linkWhats = document.getElementById('whatsappLink').value;
-        localStorage.setItem('scriptUrl', urlScript);
-        localStorage.setItem('whatsappLink', linkWhats);
+        try {
+            localStorage.setItem('scriptUrl', urlScript);
+            localStorage.setItem('whatsappLink', linkWhats);
+        } catch (e) {}
         alert("Configurações salvas!");
-        document.getElementById('adminPanel').classList.add('hidden');
+        const painel = document.getElementById('adminPanel');
+        if (painel) painel.classList.add('hidden');
         carregarDadosPlanilha();
     }
 </script>
