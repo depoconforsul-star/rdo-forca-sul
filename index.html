@@ -58,9 +58,8 @@
         .header-card p { margin: 5px 0 0 0; opacity: 0.9; font-size: 13px; }
         .admin-btn {
             position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.2);
-            color: white; border: none; padding: 6px 12px; border-radius: 4px;
+            color: white; border: none; padding: 4px 10px; border-radius: 4px;
             cursor: pointer; font-size: 11px; font-weight: bold; transition: 0.2s;
-            z-index: 10;
         }
         .admin-btn:hover { background: var(--logo-orange); }
         .mode-switcher {
@@ -156,7 +155,7 @@
 <body>
 <div class="container">
     <div class="header-card">
-        <button type="button" class="admin-btn" onclick="toggleAdmin()">Acessar Painel</button>
+        <button class="admin-btn" onclick="toggleAdmin()">Acessar Painel</button>
         <img src="logo.png" alt="Logo Força Sul" class="brand-logo" onerror="this.style.display='none'">
         <div class="header-text">
             <h1>RDO - Consórcio Força Sul</h1>
@@ -170,7 +169,7 @@
         <input type="text" id="scriptUrl" placeholder="Link da implantação /exec" style="margin-bottom: 10px;">
         <label>Link do Grupo WhatsApp:</label>
         <input type="text" id="whatsappLink" value="https://whatsapp.com" style="margin-bottom: 10px;">
-        <button type="button" onclick="saveAdmin()" style="padding: 8px 15px; background: var(--logo-blue); color: white; border: none; border-radius: 4px; cursor: pointer;">Salvar</button>
+        <button onclick="saveAdmin()" style="padding: 8px 15px; background: var(--logo-blue); color: white; border: none; border-radius: 4px; cursor: pointer;">Salvar</button>
     </div>
 
     <div class="mode-switcher">
@@ -299,10 +298,9 @@
             </div>
 
             <div class="card border-orange">
-                <h3>Fotos da Atividade / ADC PDF Scanner <span>*</span></h3>
-                <div class="tip-box" style="margin-bottom: 6px;">💡 Fotos da atividade / ADC PDF scanner: Faça o upload dos registros fotográficos obrigatórios ou do arquivo PDF do encerramento (Selecione até 10 arquivos).</div>
-                <div class="tip-box">💡 Se tiver ADC pronto, escanear e anexar no botão abaixo (os arquivos serão salvos na mesma pasta e coluna da planilha).</div>
-                <input type="file" id="fotos" multiple accept="image/*,application/pdf">
+                <h3>Fotos da Atividade <span>*</span></h3>
+                <div class="tip-box">💡 Faça o upload dos registros fotográficos obrigatórios do encerramento (Selecione até 10 fotos).</div>
+                <input type="file" id="fotos" multiple accept="image/*">
             </div>
 
             <div class="card border-green">
@@ -346,81 +344,47 @@
     let rdosAbertos = [];
     let colabsDoRdoEmEdicao = [];
 
-    function obterDataHojeFormatada() {
-        const hoje = new Date();
-        const ano = hoje.getFullYear();
-        const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-        const dia = String(hoje.getDate()).padStart(2, '0');
-        return `${ano}-${mes}-${dia}`;
-    }
-
-    function definirDataHoje(forcar) {
-        const inputData = document.getElementById('dataRelatorio');
-        if (inputData && (forcar || !inputData.value)) {
-            inputData.value = obterDataHojeFormatada();
-        }
-    }
-
-    function normalizarDataIso(valor) {
-        if (!valor) return obterDataHojeFormatada();
-        const str = String(valor).trim();
-        if (str.indexOf('/') !== -1) {
-            const partes = str.split('/');
-            if (partes.length === 3) {
-                return `${partes[2]}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
-            }
-        }
-        return str.substring(0, 10);
-    }
-
-    function iniciarAplicacao() {
-        try {
-            const urlParams = new URLSearchParams(window.location.search);
-            const urlDoLink = urlParams.get('url');
-            if (urlDoLink) {
-                localStorage.setItem('scriptUrl', urlDoLink);
-            }
-
-            const urlSalva = localStorage.getItem('scriptUrl') || URL_SCRIPT_PADRAO;
-            if (urlSalva && urlSalva !== "COLE_AQUI_SUA_URL_DO_SCRIPT_EXEC") {
-                const elScript = document.getElementById('scriptUrl');
-                if (elScript) elScript.value = urlSalva;
-            }
-
-            if (localStorage.getItem('whatsappLink')) {
-                const elWhats = document.getElementById('whatsappLink');
-                if (elWhats) elWhats.value = localStorage.getItem('whatsappLink');
-            }
-        } catch (e) {
-            console.error("Aviso localStorage:", e);
+    window.onload = function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlDoLink = urlParams.get('url');
+        if (urlDoLink) {
+            localStorage.setItem('scriptUrl', urlDoLink);
         }
 
-        definirDataHoje(true);
+        const urlSalva = localStorage.getItem('scriptUrl') || URL_SCRIPT_PADRAO;
+        if (urlSalva && urlSalva !== "COLE_AQUI_SUA_URL_DO_SCRIPT_EXEC") {
+            document.getElementById('scriptUrl').value = urlSalva;
+        }
+
+        if (localStorage.getItem('whatsappLink')) {
+            document.getElementById('whatsappLink').value = localStorage.getItem('whatsappLink');
+        }
+
+        definirDataHoje();
         aplicarRegrasDeModo();
         carregarDadosPlanilha();
-    }
+    };
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', iniciarAplicacao);
-    } else {
-        iniciarAplicacao();
+    function definirDataHoje() {
+        const inputData = document.getElementById('dataRelatorio');
+        if (inputData && !inputData.value) {
+            const hoje = new Date();
+            const ano = hoje.getFullYear();
+            const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+            const dia = String(hoje.getDate()).padStart(2, '0');
+            inputData.value = `${ano}-${mes}-${dia}`;
+        }
     }
 
     function alterarModo(novoModo) {
         modoAtual = novoModo;
         colabsDoRdoEmEdicao = [];
-        const elId = document.getElementById('idServicoAtual');
-        if (elId) elId.value = "";
-        const elForm = document.getElementById('rdoForm');
-        if (elForm) elForm.reset();
-        const elChips = document.getElementById('colaboradores-selecionados');
-        if (elChips) elChips.innerHTML = "";
-        const elPreview = document.getElementById('previewArea');
-        if (elPreview) elPreview.style.display = "none";
-        const elBanner = document.getElementById('bannerEdicaoCheckout');
-        if (elBanner) elBanner.classList.add('hidden');
-        
-        definirDataHoje(true);
+        document.getElementById('idServicoAtual').value = "";
+        document.getElementById('rdoForm').reset();
+        document.getElementById('colaboradores-selecionados').innerHTML = "";
+        document.getElementById('previewArea').style.display = "none";
+        document.getElementById('bannerEdicaoCheckout').classList.add('hidden');
+        definirDataHoje();
         aplicarRegrasDeModo();
         renderizarColaboradoresDisponiveis();
 
@@ -440,26 +404,25 @@
         const idsCheckout = ['projeto', 'hhProducao', 'desvios', 'fotos'];
 
         if (modoAtual === "CHECK-IN") {
-            if (btnCheckin) btnCheckin.classList.add('active-checkin');
-            if (btnCheckout) btnCheckout.classList.remove('active-checkout');
-            if (painelSelecao) painelSelecao.classList.add('hidden');
-            if (camposCheckout) camposCheckout.classList.add('hidden');
-            if (form) form.classList.remove('hidden');
-            if (btnEnviar) btnEnviar.innerHTML = "🟢 Salvar Check-in / Copiar Msg WhatsApp";
+            btnCheckin.classList.add('active-checkin');
+            btnCheckout.classList.remove('active-checkout');
+            painelSelecao.classList.add('hidden');
+            camposCheckout.classList.add('hidden');
+            form.classList.remove('hidden');
+            btnEnviar.innerHTML = "🟢 Salvar Check-in / Copiar Msg WhatsApp";
 
             idsCheckout.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.required = false;
             });
         } else {
-            if (btnCheckout) btnCheckout.classList.add('active-checkout');
-            if (btnCheckin) btnCheckin.classList.remove('active-checkin');
-            if (painelSelecao) painelSelecao.classList.remove('hidden');
-            if (camposCheckout) camposCheckout.classList.remove('hidden');
-            if (btnEnviar) btnEnviar.innerHTML = "🟠 Finalizar Check-out / Copiar Msg WhatsApp";
+            btnCheckout.classList.add('active-checkout');
+            btnCheckin.classList.remove('active-checkin');
+            painelSelecao.classList.remove('hidden');
+            camposCheckout.classList.remove('hidden');
+            btnEnviar.innerHTML = "🟠 Finalizar Check-out / Copiar Msg WhatsApp";
 
-            const idAtual = document.getElementById('idServicoAtual');
-            if (form && (!idAtual || !idAtual.value)) {
+            if (!document.getElementById('idServicoAtual').value) {
                 form.classList.add('hidden');
             }
 
@@ -471,9 +434,8 @@
     }
 
     function carregarDadosPlanilha() {
-        const elScript = document.getElementById('scriptUrl');
-        const urlPlanilha = elScript ? elScript.value : "";
-        if (!urlPlanilha || urlPlanilha === "COLE_AQUI_SUA_URL_DO_SCRIPT_EXEC") return;
+        const urlPlanilha = document.getElementById('scriptUrl').value;
+        if (!urlPlanilha) return;
 
         fetch(urlPlanilha)
         .then(res => res.json())
@@ -500,7 +462,6 @@
     function listarRdosDoLider() {
         const liderSelecionado = document.getElementById('filtroLiderCheckout').value;
         const containerLista = document.getElementById('listaRdosLider');
-        if (!containerLista) return;
         containerLista.innerHTML = "";
 
         if (!liderSelecionado) {
@@ -508,7 +469,7 @@
             return;
         }
 
-        const meusRdos = rdosAbertos.filter(r => r.lider && r.lider.trim().toLowerCase() === liderSelecionado.trim().toLowerCase());
+        const meusRdos = rdosAbertos.filter(r => r.lider.trim().toLowerCase() === liderSelecionado.trim().toLowerCase());
 
         if (meusRdos.length === 0) {
             containerLista.innerHTML = `<div style='color:#006633;background:#e6f7ed;padding:12px;border-radius:6px;font-size:13px;'>✅ Nenhum RDO pendente de Check-out para <b>${liderSelecionado}</b>!</div>`;
@@ -516,8 +477,7 @@
         }
 
         meusRdos.forEach(rdo => {
-            const dataIso = normalizarDataIso(rdo.dataRelatorio);
-            const [ano, mes, dia] = dataIso ? dataIso.split('-') : ["", "", ""];
+            const [ano, mes, dia] = rdo.dataRelatorio ? rdo.dataRelatorio.split('-') : ["", "", ""];
             const dataBr = dia ? `${dia}/${mes}/${ano}` : rdo.dataRelatorio;
 
             const div = document.createElement('div');
@@ -534,7 +494,6 @@
             containerLista.appendChild(div);
         });
     }
-
     function selecionarRdoParaCheckout(rdo) {
         document.querySelectorAll('.rdo-pendente-card').forEach(c => c.classList.remove('selected'));
         const cardAtivo = document.getElementById(`card-rdo-${rdo.id}`);
@@ -545,7 +504,7 @@
         document.getElementById('bannerEdicaoCheckout').classList.remove('hidden');
         document.getElementById('rdoForm').classList.remove('hidden');
 
-        document.getElementById('dataRelatorio').value = normalizarDataIso(rdo.dataRelatorio);
+        document.getElementById('dataRelatorio').value = rdo.dataRelatorio;
         document.getElementById('disciplina').value = rdo.disciplina;
         document.getElementById('lider').value = rdo.lider;
         document.getElementById('usina').value = rdo.usina;
@@ -575,7 +534,6 @@
         const containerChips = document.getElementById('colaboradores-selecionados');
         const dataSelecionada = document.getElementById('dataRelatorio').value;
         
-        if (!containerColab) return;
         containerColab.innerHTML = "";
         if (containerChips) containerChips.innerHTML = "";
 
@@ -622,7 +580,7 @@
         document.querySelectorAll('input[name="colab"]:checked').forEach(cb => {
             const chip = document.createElement('div');
             chip.className = 'chip';
-            chip.innerHTML = `<span>${cb.value}</span><button type="button" title="Remover" onclick="removerColaborador('${cb.value.replace(/'/g, "\'")}')">×</button>`;
+            chip.innerHTML = `<span>${cb.value}</span><button type="button" title="Remover" onclick="removerColaborador('${cb.value.replace(/'/g, "\\'")}')">×</button>`;
             containerChips.appendChild(chip);
         });
     }
@@ -648,14 +606,12 @@
             });
         }
     }
-
     function obterDados(callback) {
         let colabs = [];
         document.querySelectorAll('input[name="colab"]:checked').forEach(function(cb) { colabs.push(cb.value); });
 
         if (colabs.length === 0) {
             alert("⚠️ Selecione pelo menos 1 colaborador disponível!");
-            resetarBotaoVerde();
             return;
         }
 
@@ -691,7 +647,7 @@
         const arquivos = fotoInput ? fotoInput.files : [];
 
         if (arquivos.length > 10) {
-            alert("⚠️ Limite Máximo Excedido: Você só pode selecionar no máximo 10 arquivos (fotos/PDFs)!");
+            alert("⚠️ Limite Máximo Excedido: Você só pode selecionar no máximo 10 fotos!");
             resetarBotaoVerde();
             return;
         }
@@ -704,62 +660,42 @@
         let promessas = [];
         for (let i = 0; i < arquivos.length; i++) {
             let arquivo = arquivos[i];
-
-            if (arquivo.type === 'application/pdf' || arquivo.name.toLowerCase().endsWith('.pdf')) {
-                let processarPdf = new Promise((resolve) => {
-                    let reader = new FileReader();
-                    reader.onerror = function() { resolve(null); };
-                    reader.onloadend = function() {
-                        let partesBase64 = reader.result ? reader.result.split(',') : [];
-                        let conteudoBase64 = partesBase64.length > 1 ? partesBase64[1] : "";
-                        let nomeArquivo = arquivo.name.toLowerCase().endsWith('.pdf') ? arquivo.name : arquivo.name + ".pdf";
+            let processarEComprimir = new Promise((resolve) => {
+                let reader = new FileReader();
+                reader.onerror = function() { resolve(null); };
+                reader.onloadend = function() {
+                    let img = new Image();
+                    img.onerror = function() { resolve(null); };
+                    img.src = reader.result;
+                    img.onload = function() {
+                        let maxLargura = 1280; 
+                        let larguraOrig = img.width;
+                        let alturaOrig = img.height;
+                        
+                        if (larguraOrig > maxLargura) {
+                            alturaOrig = Math.round((maxLargura * alturaOrig) / larguraOrig);
+                            larguraOrig = maxLargura;
+                        }
+                        let canvas = document.createElement('canvas');
+                        canvas.width = larguraOrig;
+                        canvas.height = alturaOrig;
+                        let ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, larguraOrig, alturaOrig);
+                        
+                        let base64Comprimido = canvas.toDataURL('image/jpeg', 0.7);
+                        let partesBase64 = base64Comprimido.split(',');
+                        let conteudoBase64 = partesBase64.length > 1 ? partesBase64.at(1) : "";
+                        
                         resolve({
-                            base64: conteudoBase64,
-                            nome: nomeArquivo,
-                            tipo: 'application/pdf'
+                            base64: conteudoBase64, 
+                            nome: arquivo.name.replace(/\.[^/.]+$/, "") + ".jpg",
+                            tipo: 'image/jpeg'
                         });
                     };
-                    reader.readAsDataURL(arquivo);
-                });
-                promessas.push(processarPdf);
-            } else {
-                let processarEComprimir = new Promise((resolve) => {
-                    let reader = new FileReader();
-                    reader.onerror = function() { resolve(null); };
-                    reader.onloadend = function() {
-                        let img = new Image();
-                        img.onerror = function() { resolve(null); };
-                        img.src = reader.result;
-                        img.onload = function() {
-                            let maxLargura = 1280; 
-                            let larguraOrig = img.width;
-                            let alturaOrig = img.height;
-                            
-                            if (larguraOrig > maxLargura) {
-                                alturaOrig = Math.round((maxLargura * alturaOrig) / larguraOrig);
-                                larguraOrig = maxLargura;
-                            }
-                            let canvas = document.createElement('canvas');
-                            canvas.width = larguraOrig;
-                            canvas.height = alturaOrig;
-                            let ctx = canvas.getContext('2d');
-                            ctx.drawImage(img, 0, 0, larguraOrig, alturaOrig);
-                            
-                            let base64Comprimido = canvas.toDataURL('image/jpeg', 0.7);
-                            let partesBase64 = base64Comprimido.split(',');
-                            let conteudoBase64 = partesBase64.length > 1 ? partesBase64[1] : "";
-                            
-                            resolve({
-                                base64: conteudoBase64, 
-                                nome: arquivo.name.replace(/\.[^/.]+$/, "") + ".jpg",
-                                tipo: 'image/jpeg'
-                            });
-                        };
-                    };
-                    reader.readAsDataURL(arquivo);
-                });
-                promessas.push(processarEComprimir);
-            }
+                };
+                reader.readAsDataURL(arquivo);
+            });
+            promessas.push(processarEComprimir);
         }
 
         Promise.all(promessas).then(resultadoLote => {
@@ -811,15 +747,8 @@
             preview.innerText = msgPronta;
             preview.style.display = "block";
         }
-        try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(msgPronta).catch(function() {});
-            }
-        } catch (err) {
-            console.warn("Aviso clipboard:", err);
-        }
+        navigator.clipboard.writeText(msgPronta);
     }
-
     function forcarMensagemManual() {
         const form = document.getElementById('rdoForm');
         if(!form.checkValidity()) { alert("Preencha os campos obrigatórios!"); form.reportValidity(); return; }
@@ -860,7 +789,7 @@
         botaoVerde.style.cursor = "not-allowed";
         botaoVerde.innerHTML = modoAtual === "CHECK-IN" 
             ? "⏳ Registrando Check-in..." 
-            : "⏳ Salvando Check-out e Anexos...";
+            : "⏳ Salvando Check-out e Fotos...";
 
         obterDados(function(dados) {
             if (!dados) {
@@ -903,7 +832,7 @@
                 const preview = document.getElementById('previewArea');
                 if (preview) preview.style.display = "none";
 
-                definirDataHoje(true);
+                definirDataHoje();
                 aplicarRegrasDeModo();
                 renderizarColaboradoresDisponiveis();
 
@@ -914,7 +843,7 @@
                 resetarBotaoVerde();
             };
 
-            if(urlPlanilha && urlPlanilha !== "COLE_AQUI_SUA_URL_DO_SCRIPT_EXEC") {
+            if(urlPlanilha) {
                 fetch(urlPlanilha, {
                     method: "POST",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -938,7 +867,7 @@
         if (senha === "2026") { 
             const painel = document.getElementById('adminPanel');
             if (painel) painel.classList.toggle('hidden'); 
-        } else if (senha !== null) { 
+        } else { 
             alert("Senha incorreta!"); 
         }
     }
@@ -946,13 +875,10 @@
     function saveAdmin() {
         const urlScript = document.getElementById('scriptUrl').value;
         const linkWhats = document.getElementById('whatsappLink').value;
-        try {
-            localStorage.setItem('scriptUrl', urlScript);
-            localStorage.setItem('whatsappLink', linkWhats);
-        } catch (e) {}
+        localStorage.setItem('scriptUrl', urlScript);
+        localStorage.setItem('whatsappLink', linkWhats);
         alert("Configurações salvas!");
-        const painel = document.getElementById('adminPanel');
-        if (painel) painel.classList.add('hidden');
+        document.getElementById('adminPanel').classList.add('hidden');
         carregarDadosPlanilha();
     }
 </script>
