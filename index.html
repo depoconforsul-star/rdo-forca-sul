@@ -298,9 +298,10 @@
             </div>
 
             <div class="card border-orange">
-                <h3>Fotos da Atividade <span>*</span></h3>
-                <div class="tip-box">💡 Faça o upload dos registros fotográficos obrigatórios do encerramento (Selecione até 10 fotos).</div>
-                <input type="file" id="fotos" multiple accept="image/*">
+                <h3>Fotos da Atividade / ADC PDF Scanner <span>*</span></h3>
+                <div class="tip-box" style="margin-bottom: 6px;">💡 Fotos da atividade / ADC PDF scanner: Faça o upload dos registros fotográficos obrigatórios ou do arquivo PDF do encerramento (Selecione até 10 arquivos).</div>
+                <div class="tip-box">💡 Se tiver ADC pronto, escanear e anexar no botão abaixo (os arquivos serão salvos na mesma pasta e coluna da planilha).</div>
+                <input type="file" id="fotos" multiple accept="image/*,application/pdf">
             </div>
 
             <div class="card border-green">
@@ -580,7 +581,7 @@
         document.querySelectorAll('input[name="colab"]:checked').forEach(cb => {
             const chip = document.createElement('div');
             chip.className = 'chip';
-            chip.innerHTML = `<span>${cb.value}</span><button type="button" title="Remover" onclick="removerColaborador('${cb.value.replace(/'/g, "\\'")}')">×</button>`;
+            chip.innerHTML = `<span>${cb.value}</span><button type="button" title="Remover" onclick="removerColaborador('${cb.value.replace(/'/g, "\'")}')">×</button>`;
             containerChips.appendChild(chip);
         });
     }
@@ -647,7 +648,7 @@
         const arquivos = fotoInput ? fotoInput.files : [];
 
         if (arquivos.length > 10) {
-            alert("⚠️ Limite Máximo Excedido: Você só pode selecionar no máximo 10 fotos!");
+            alert("⚠️ Limite Máximo Excedido: Você só pode selecionar no máximo 10 arquivos (fotos/PDFs)!");
             resetarBotaoVerde();
             return;
         }
@@ -660,42 +661,62 @@
         let promessas = [];
         for (let i = 0; i < arquivos.length; i++) {
             let arquivo = arquivos[i];
-            let processarEComprimir = new Promise((resolve) => {
-                let reader = new FileReader();
-                reader.onerror = function() { resolve(null); };
-                reader.onloadend = function() {
-                    let img = new Image();
-                    img.onerror = function() { resolve(null); };
-                    img.src = reader.result;
-                    img.onload = function() {
-                        let maxLargura = 1280; 
-                        let larguraOrig = img.width;
-                        let alturaOrig = img.height;
-                        
-                        if (larguraOrig > maxLargura) {
-                            alturaOrig = Math.round((maxLargura * alturaOrig) / larguraOrig);
-                            larguraOrig = maxLargura;
-                        }
-                        let canvas = document.createElement('canvas');
-                        canvas.width = larguraOrig;
-                        canvas.height = alturaOrig;
-                        let ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, larguraOrig, alturaOrig);
-                        
-                        let base64Comprimido = canvas.toDataURL('image/jpeg', 0.7);
-                        let partesBase64 = base64Comprimido.split(',');
+
+            if (arquivo.type === 'application/pdf' || arquivo.name.toLowerCase().endsWith('.pdf')) {
+                let processarPdf = new Promise((resolve) => {
+                    let reader = new FileReader();
+                    reader.onerror = function() { resolve(null); };
+                    reader.onloadend = function() {
+                        let partesBase64 = reader.result ? reader.result.split(',') : [];
                         let conteudoBase64 = partesBase64.length > 1 ? partesBase64.at(1) : "";
-                        
+                        let nomeArquivo = arquivo.name.toLowerCase().endsWith('.pdf') ? arquivo.name : arquivo.name + ".pdf";
                         resolve({
-                            base64: conteudoBase64, 
-                            nome: arquivo.name.replace(/\.[^/.]+$/, "") + ".jpg",
-                            tipo: 'image/jpeg'
+                            base64: conteudoBase64,
+                            nome: nomeArquivo,
+                            tipo: 'application/pdf'
                         });
                     };
-                };
-                reader.readAsDataURL(arquivo);
-            });
-            promessas.push(processarEComprimir);
+                    reader.readAsDataURL(arquivo);
+                });
+                promessas.push(processarPdf);
+            } else {
+                let processarEComprimir = new Promise((resolve) => {
+                    let reader = new FileReader();
+                    reader.onerror = function() { resolve(null); };
+                    reader.onloadend = function() {
+                        let img = new Image();
+                        img.onerror = function() { resolve(null); };
+                        img.src = reader.result;
+                        img.onload = function() {
+                            let maxLargura = 1280; 
+                            let larguraOrig = img.width;
+                            let alturaOrig = img.height;
+                            
+                            if (larguraOrig > maxLargura) {
+                                alturaOrig = Math.round((maxLargura * alturaOrig) / larguraOrig);
+                                larguraOrig = maxLargura;
+                            }
+                            let canvas = document.createElement('canvas');
+                            canvas.width = larguraOrig;
+                            canvas.height = alturaOrig;
+                            let ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, larguraOrig, alturaOrig);
+                            
+                            let base64Comprimido = canvas.toDataURL('image/jpeg', 0.7);
+                            let partesBase64 = base64Comprimido.split(',');
+                            let conteudoBase64 = partesBase64.length > 1 ? partesBase64.at(1) : "";
+                            
+                            resolve({
+                                base64: conteudoBase64, 
+                                nome: arquivo.name.replace(/\.[^/.]+$/, "") + ".jpg",
+                                tipo: 'image/jpeg'
+                            });
+                        };
+                    };
+                    reader.readAsDataURL(arquivo);
+                });
+                promessas.push(processarEComprimir);
+            }
         }
 
         Promise.all(promessas).then(resultadoLote => {
@@ -713,33 +734,65 @@
         }
 
         if (d.modo === "CHECK-IN") {
-            msgPronta = "🟢 *CHECK-IN RDO - CONSÓRCIO FORÇA SUL*\n\n";
-            msgPronta += `📅 *Data:* ${dataFormatada}\n`;
-            msgPronta += `⚙️ *Disciplina:* ${d.disciplina}\n`;
-            msgPronta += `👤 *Líder:* ${d.lider}\n`;
-            msgPronta += `🏢 *Usina:* ${d.usina} | *Subárea:* ${d.subarea}\n`;
-            msgPronta += `🕵️‍♂️ *Fiscal:* ${d.fiscal}\n\n`;
-            msgPronta += `👥 *Equipe:* ${d.colaboradores}\n`;
-            msgPronta += `🚜 *Equipamento:* ${d.equipamento}\n`;
-            msgPronta += `📝 *Atividade Programada:* ${d.atividade}\n`;
-            msgPronta += `🛑 *Impactos M.O:* ${d.impactos}\n`;
+            msgPronta = "🟢 *CHECK-IN RDO - CONSÓRCIO FORÇA SUL*
+
+";
+            msgPronta += `📅 *Data:* ${dataFormatada}
+`;
+            msgPronta += `⚙️ *Disciplina:* ${d.disciplina}
+`;
+            msgPronta += `👤 *Líder:* ${d.lider}
+`;
+            msgPronta += `🏢 *Usina:* ${d.usina} | *Subárea:* ${d.subarea}
+`;
+            msgPronta += `🕵️‍♂️ *Fiscal:* ${d.fiscal}
+
+`;
+            msgPronta += `👥 *Equipe:* ${d.colaboradores}
+`;
+            msgPronta += `🚜 *Equipamento:* ${d.equipamento}
+`;
+            msgPronta += `📝 *Atividade Programada:* ${d.atividade}
+`;
+            msgPronta += `🛑 *Impactos M.O:* ${d.impactos}
+`;
         } else {
-            msgPronta = "🟠 *CHECK-OUT RDO - CONSÓRCIO FORÇA SUL*\n\n";
-            if (d.idServico) msgPronta += `🆔 *RDO Nº:* ${d.idServico}\n`;
-            msgPronta += `📅 *Data do Relatório:* ${dataFormatada}\n`;
-            msgPronta += `⚙️ *Disciplina:* ${d.disciplina}\n`;
-            msgPronta += `👤 *Líder:* ${d.lider}\n`;
-            msgPronta += `🏢 *Usina:* ${d.usina} | *Subárea:* ${d.subarea}\n`;
-            msgPronta += `🕵️‍♂️ *Fiscal:* ${d.fiscal}\n\n`;
-            msgPronta += `📁 *Projeto:* ${d.projeto}\n`;
-            msgPronta += `👥 *Equipe:* ${d.colaboradores}\n\n`;
-            msgPronta += `📊 *Tipo:* ${d.hhProducao} | 🚜 *Equipamento:* ${d.equipamento}\n`;
-            msgPronta += `📝 *Atividade:* ${d.atividade}\n`;
-            msgPronta += `⚠️ *Desvios:* ${d.desvios}\n`;
-            msgPronta += `🛑 *Impactos M.O:* ${d.impactos}\n\n`;
-            msgPronta += `📌 *Status:* ${d.statusAtividade}\n`;
-            msgPronta += `📦 *Materiais Pendentes:* ${d.materialsPendentes}\n`;
-            msgPronta += `🔍 *Obs:* ${d.observacoes}\n`;
+            msgPronta = "🟠 *CHECK-OUT RDO - CONSÓRCIO FORÇA SUL*
+
+";
+            if (d.idServico) msgPronta += `🆔 *RDO Nº:* ${d.idServico}
+`;
+            msgPronta += `📅 *Data do Relatório:* ${dataFormatada}
+`;
+            msgPronta += `⚙️ *Disciplina:* ${d.disciplina}
+`;
+            msgPronta += `👤 *Líder:* ${d.lider}
+`;
+            msgPronta += `🏢 *Usina:* ${d.usina} | *Subárea:* ${d.subarea}
+`;
+            msgPronta += `🕵️‍♂️ *Fiscal:* ${d.fiscal}
+
+`;
+            msgPronta += `📁 *Projeto:* ${d.projeto}
+`;
+            msgPronta += `👥 *Equipe:* ${d.colaboradores}
+
+`;
+            msgPronta += `📊 *Tipo:* ${d.hhProducao} | 🚜 *Equipamento:* ${d.equipamento}
+`;
+            msgPronta += `📝 *Atividade:* ${d.atividade}
+`;
+            msgPronta += `⚠️ *Desvios:* ${d.desvios}
+`;
+            msgPronta += `🛑 *Impactos M.O:* ${d.impactos}
+
+`;
+            msgPronta += `📌 *Status:* ${d.statusAtividade}
+`;
+            msgPronta += `📦 *Materiais Pendentes:* ${d.materialsPendentes}
+`;
+            msgPronta += `🔍 *Obs:* ${d.observacoes}
+`;
         }
 
         const preview = document.getElementById('previewArea');
@@ -789,7 +842,7 @@
         botaoVerde.style.cursor = "not-allowed";
         botaoVerde.innerHTML = modoAtual === "CHECK-IN" 
             ? "⏳ Registrando Check-in..." 
-            : "⏳ Salvando Check-out e Fotos...";
+            : "⏳ Salvando Check-out e Anexos...";
 
         obterDados(function(dados) {
             if (!dados) {
@@ -801,8 +854,12 @@
 
             const finalizarELimpar = function() {
                 const msgSucesso = modoAtual === "CHECK-IN"
-                    ? "Check-in registrado com sucesso!\n\nO comprovante foi copiado para a sua área de transferência. Agora você pode colá-lo manualmente onde desejar."
-                    : `Check-out do RDO #${dados.idServico} concluído com sucesso!\n\nO RDO completo foi copiado para a sua área de transferência. Agora você pode colá-lo manualmente onde desejar.`;
+                    ? "Check-in registrado com sucesso!
+
+O comprovante foi copiado para a sua área de transferência. Agora você pode colá-lo manualmente onde desejar."
+                    : `Check-out do RDO #${dados.idServico} concluído com sucesso!
+
+O RDO completo foi copiado para a sua área de transferência. Agora você pode colá-lo manualmente onde desejar.`;
 
                 alert(msgSucesso);
 
