@@ -298,8 +298,9 @@
 
             <div class="card border-orange">
                 <h3>Fotos da Atividade e ADC <span>*</span></h3>
-                <div class="tip-box">💡 Faça o upload dos registros fotográficos obrigatórios do encerramento e também do PDF do ADC, se tiver (Selecione até 10 arquivos).</div>
-                <input type="file" id="fotos" multiple accept="image/*,.pdf,application/pdf">
+                <div class="tip-box">💡 Faça o upload dos registros fotográficos obrigatórios do encerramento e também do PDF do ADC, se tiver. Você pode clicar várias vezes para anexar de pastas diferentes (máx. 10 arquivos).</div>
+                <input type="file" id="fotos" multiple accept="image/*,.pdf,application/pdf" onchange="adicionarArquivosSelecionados(this)">
+                <div id="listaArquivosAnexados" style="margin-top: 10px;"></div>
             </div>
 
             <div class="card border-green">
@@ -312,160 +313,6 @@
                     <option value="Pendente">Pendente</option>
                 </select>
             </div>
-            <div class="card border-green">
-                <h3>Materiais Pendentes</h3>
-                <div class="tip-box">💡 Liste insumos ou materiais críticos faltantes. Se não houver pendências, digite "Nenhum".</div>
-                <textarea id="materiaisPendentes" rows="3" placeholder="Escreva o material pendente ou digite 'Nenhum'"></textarea>
-            </div>
-
-            <div class="card border-green">
-                <h3>Observações</h3>
-                <div class="tip-box">💡 Espaço livre para adicionar qualquer comentário extra ou histórico relevante sobre o dia ou digite 'Nenhuma'.</div>
-                <textarea id="observacoes" rows="3" placeholder="Informações adicionais livres ou digite 'Nenhuma'"></textarea>
-            </div>
-        </div>
-
-        <div id="previewArea"></div>
-
-        <div class="btn-group">
-            <button type="button" class="main-btn btn-blue" onclick="forcarMensagemManual()">📋 Montar Msg</button>
-            <button type="button" id="btnEnviarPrincipal" class="main-btn btn-green" onclick="enviarGrupo()">🟢 Salvar Check-in / Copiar Msg WhatsApp</button>
-        </div>
-    </form>
-</div>
-<script>
-    const URL_SCRIPT_PADRAO = "https://script.google.com/macros/s/AKfycby0VVuxwr4kN0EQWK1-KV6qY6J7lJI-RWThjVZ-xsZfYEq-1-jf3VdU9fHVmxup9YVW/exec";
-
-    let modoAtual = "CHECK-IN";
-    let listaTodosColaboradores = [];
-    let ocupadosPorData = {};
-    let rdosAbertos = [];
-    let colabsDoRdoEmEdicao = [];
-
-    window.onload = function() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const urlDoLink = urlParams.get('url');
-        if (urlDoLink) {
-            localStorage.setItem('scriptUrl', urlDoLink);
-        }
-
-        const urlSalva = localStorage.getItem('scriptUrl') || URL_SCRIPT_PADRAO;
-        if (urlSalva && urlSalva !== "COLE_AQUI_SUA_URL_DO_SCRIPT_EXEC") {
-            document.getElementById('scriptUrl').value = urlSalva;
-        }
-
-        if (localStorage.getItem('whatsappLink')) {
-            document.getElementById('whatsappLink').value = localStorage.getItem('whatsappLink');
-        }
-
-        definirDataHoje();
-        aplicarRegrasDeModo();
-        carregarDadosPlanilha();
-    };
-
-    function definirDataHoje() {
-        const inputData = document.getElementById('dataRelatorio');
-        if (inputData && !inputData.value) {
-            const hoje = new Date();
-            const ano = hoje.getFullYear();
-            const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-            const dia = String(hoje.getDate()).padStart(2, '0');
-            inputData.value = `${ano}-${mes}-${dia}`;
-        }
-    }
-
-    function alterarModo(novoModo) {
-        modoAtual = novoModo;
-        colabsDoRdoEmEdicao = [];
-        document.getElementById('idServicoAtual').value = "";
-        document.getElementById('rdoForm').reset();
-        document.getElementById('colaboradores-selecionados').innerHTML = "";
-        document.getElementById('previewArea').style.display = "none";
-        document.getElementById('bannerEdicaoCheckout').classList.add('hidden');
-        definirDataHoje();
-        aplicarRegrasDeModo();
-        renderizarColaboradoresDisponiveis();
-
-        if (modoAtual === "CHECK-OUT") {
-            listarRdosDoLider();
-        }
-    }
-
-    function aplicarRegrasDeModo() {
-        const btnCheckin = document.getElementById('btnModoCheckin');
-        const btnCheckout = document.getElementById('btnModoCheckout');
-        const painelSelecao = document.getElementById('painelSelecaoCheckout');
-        const camposCheckout = document.getElementById('camposExclusivosCheckout');
-        const form = document.getElementById('rdoForm');
-        const btnEnviar = document.getElementById('btnEnviarPrincipal');
-
-        const idsCheckout = ['projeto', 'hhProducao', 'desvios', 'fotos'];
-
-        if (modoAtual === "CHECK-IN") {
-            btnCheckin.classList.add('active-checkin');
-            btnCheckout.classList.remove('active-checkout');
-            painelSelecao.classList.add('hidden');
-            camposCheckout.classList.add('hidden');
-            form.classList.remove('hidden');
-            btnEnviar.innerHTML = "🟢 Salvar Check-in / Copiar Msg WhatsApp";
-
-            idsCheckout.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.required = false;
-            });
-        } else {
-            btnCheckout.classList.add('active-checkout');
-            btnCheckin.classList.remove('active-checkin');
-            painelSelecao.classList.remove('hidden');
-            camposCheckout.classList.remove('hidden');
-            btnEnviar.innerHTML = "🟠 Finalizar Check-out / Copiar Msg WhatsApp";
-
-            if (!document.getElementById('idServicoAtual').value) {
-                form.classList.add('hidden');
-            }
-
-            idsCheckout.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.required = true;
-            });
-        }
-    }
-
-    function carregarDadosPlanilha() {
-        const urlPlanilha = document.getElementById('scriptUrl').value;
-        if (!urlPlanilha) return;
-
-        fetch(urlPlanilha)
-        .then(res => res.json())
-        .then(dados => {
-            preencherDropdown('lider', dados.lideres);
-            preencherDropdown('filtroLiderCheckout', dados.lideres, "Selecione seu nome...");
-            preencherDropdown('usina', dados.usinas);
-            preencherDropdown('subarea', dados.subareas);
-            preencherDropdown('fiscal', dados.fiscais);
-            preencherDropdown('projeto', dados.projetos);
-
-            listaTodosColaboradores = dados.colaboradores || [];
-            ocupadosPorData = dados.ocupadosPorData || {};
-            rdosAbertos = dados.rdosAbertos || [];
-
-            renderizarColaboradoresDisponiveis();
-            if (modoAtual === "CHECK-OUT") {
-                listarRdosDoLider();
-            }
-        })
-        .catch(err => console.error("Erro ao carregar banco de dados: " + err));
-    }
-
-    function listarRdosDoLider() {
-        const liderSelecionado = document.getElementById('filtroLiderCheckout').value;
-        const containerLista = document.getElementById('listaRdosLider');
-        containerLista.innerHTML = "";
-
-        if (!liderSelecionado) {
-            containerLista.innerHTML = "<div style='color:#666;font-size:13px;'>Escolha seu nome acima para listar seus RDOs pendentes de Check-out.</div>";
-            return;
-        }
         const meusRdos = rdosAbertos.filter(r => r.lider.trim().toLowerCase() === liderSelecionado.trim().toLowerCase());
 
         if (meusRdos.length === 0) {
@@ -602,6 +449,47 @@
             });
         }
     }
+
+    function adicionarArquivosSelecionados(input) {
+        const novos = Array.from(input.files || []);
+        for (let i = 0; i < novos.length; i++) {
+            if (arquivosAcumulados.length >= 10) {
+                alert("⚠️ Limite Máximo Excedido: Você só pode anexar no máximo 10 arquivos (fotos/PDF)!");
+                break;
+            }
+            const jaExiste = arquivosAcumulados.some(f => f.name === novos[i].name && f.size === novos[i].size);
+            if (!jaExiste) {
+                arquivosAcumulados.push(novos[i]);
+            }
+        }
+        input.value = "";
+        renderizarListaArquivos();
+    }
+
+    function removerArquivoAnexado(index) {
+        arquivosAcumulados.splice(index, 1);
+        renderizarListaArquivos();
+    }
+
+    function renderizarListaArquivos() {
+        const container = document.getElementById('listaArquivosAnexados');
+        if (!container) return;
+        container.innerHTML = "";
+
+        if (arquivosAcumulados.length === 0) return;
+
+        arquivosAcumulados.forEach((arq, idx) => {
+            const ehPdf = arq.type === 'application/pdf' || arq.name.toLowerCase().endsWith('.pdf');
+            const icone = ehPdf ? "📄" : "🖼️";
+            const item = document.createElement('div');
+            item.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:#fff3e6;border:1px solid #ffd1a3;padding:6px 10px;border-radius:4px;margin-bottom:5px;font-size:12px;";
+            item.innerHTML = `
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:85%;">${icone} <b>${arq.name}</b></span>
+                <button type="button" onclick="removerArquivoAnexado(${idx})" style="background:#ff4d4d;color:white;border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;font-weight:bold;line-height:1;">×</button>
+            `;
+            container.appendChild(item);
+        });
+    }
     function obterDados(callback) {
         let colabs = [];
         document.querySelectorAll('input[name="colab"]:checked').forEach(function(cb) { colabs.push(cb.value); });
@@ -639,17 +527,17 @@
             return;
         }
 
-        const fotoInput = document.getElementById('fotos');
-        const arquivos = fotoInput ? fotoInput.files : [];
+        const arquivos = arquivosAcumulados;
 
-        if (arquivos.length > 10) {
-            alert("⚠️ Limite Máximo Excedido: Você só pode selecionar no máximo 10 arquivos (fotos/PDF)!");
+        if (arquivos.length === 0) {
+            alert("⚠️ Anexe pelo menos 1 foto (e o PDF do ADC, se tiver) antes de encerrar!");
             resetarBotaoVerde();
             return;
         }
 
-        if (arquivos.length === 0) {
-            callback(dados);
+        if (arquivos.length > 10) {
+            alert("⚠️ Limite Máximo Excedido: Você só pode selecionar no máximo 10 arquivos (fotos/PDF)!");
+            resetarBotaoVerde();
             return;
         }
 
@@ -759,6 +647,7 @@
         }
         navigator.clipboard.writeText(msgPronta);
     }
+
     function forcarMensagemManual() {
         const form = document.getElementById('rdoForm');
         if(!form.checkValidity()) { alert("Preencha os campos obrigatórios!"); form.reportValidity(); return; }
@@ -835,6 +724,8 @@
                 document.getElementById('idServicoAtual').value = "";
                 document.getElementById('bannerEdicaoCheckout').classList.add('hidden');
                 colabsDoRdoEmEdicao = [];
+                arquivosAcumulados = [];
+                renderizarListaArquivos();
 
                 const containerChips = document.getElementById('colaboradores-selecionados');
                 if (containerChips) containerChips.innerHTML = "";
