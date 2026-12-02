@@ -297,10 +297,10 @@
                 <input type="text" id="desvios" placeholder="Digite o desvio ou escreva 'Nenhum'">
             </div>
 
-            <div class="card border-orange">
-                <h3>Fotos da Atividade <span>*</span></h3>
-                <div class="tip-box">💡 Faça o upload dos registros fotográficos obrigatórios do encerramento (Selecione até 10 fotos).</div>
-                <input type="file" id="fotos" multiple accept="image/*">
+                      <div class="card border-orange">
+                <h3>Fotos da Atividade e ADC <span>*</span></h3>
+                <div class="tip-box">💡 Faça o upload dos registros fotográficos obrigatórios do encerramento e também do PDF do ADC, se tiver (Selecione até 10 arquivos).</div>
+                <input type="file" id="fotos" multiple accept="image/*,.pdf,application/pdf">
             </div>
 
             <div class="card border-green">
@@ -643,11 +643,11 @@
             return;
         }
 
-        const fotoInput = document.getElementById('fotos');
+              const fotoInput = document.getElementById('fotos');
         const arquivos = fotoInput ? fotoInput.files : [];
 
         if (arquivos.length > 10) {
-            alert("⚠️ Limite Máximo Excedido: Você só pode selecionar no máximo 10 fotos!");
+            alert("⚠️ Limite Máximo Excedido: Você só pode selecionar no máximo 10 arquivos (fotos/PDF)!");
             resetarBotaoVerde();
             return;
         }
@@ -660,10 +660,24 @@
         let promessas = [];
         for (let i = 0; i < arquivos.length; i++) {
             let arquivo = arquivos[i];
-            let processarEComprimir = new Promise((resolve) => {
+            let ehPdf = arquivo.type === 'application/pdf' || arquivo.name.toLowerCase().endsWith('.pdf');
+
+            let processarArquivo = new Promise((resolve) => {
                 let reader = new FileReader();
                 reader.onerror = function() { resolve(null); };
                 reader.onloadend = function() {
+                    if (ehPdf) {
+                        let partesBase64 = reader.result.split(',');
+                        let conteudoBase64 = partesBase64.length > 1 ? partesBase64.at(1) : "";
+                        let nomePdf = arquivo.name.toLowerCase().endsWith('.pdf') ? arquivo.name : arquivo.name + ".pdf";
+                        resolve({
+                            base64: conteudoBase64,
+                            nome: nomePdf,
+                            tipo: 'application/pdf'
+                        });
+                        return;
+                    }
+
                     let img = new Image();
                     img.onerror = function() { resolve(null); };
                     img.src = reader.result;
@@ -695,14 +709,13 @@
                 };
                 reader.readAsDataURL(arquivo);
             });
-            promessas.push(processarEComprimir);
+            promessas.push(processarArquivo);
         }
 
         Promise.all(promessas).then(resultadoLote => {
             dados.fotos = resultadoLote.filter(item => item && item.base64);
             callback(dados);
         });
-    }
 
     function gerarTextoRDO(d) {
         let msgPronta = "";
