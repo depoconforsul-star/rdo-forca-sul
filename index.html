@@ -162,7 +162,6 @@
             <p>Relatório Diário de Obra - Check-in & Check-out Operacional</p>
         </div>
     </div>
-
     <div id="adminPanel" class="card admin-panel hidden">
         <h3>Configurações do Administrador</h3>
         <label>URL do App da Web (Google Script):</label>
@@ -297,7 +296,7 @@
                 <input type="text" id="desvios" placeholder="Digite o desvio ou escreva 'Nenhum'">
             </div>
 
-                      <div class="card border-orange">
+            <div class="card border-orange">
                 <h3>Fotos da Atividade e ADC <span>*</span></h3>
                 <div class="tip-box">💡 Faça o upload dos registros fotográficos obrigatórios do encerramento e também do PDF do ADC, se tiver (Selecione até 10 arquivos).</div>
                 <input type="file" id="fotos" multiple accept="image/*,.pdf,application/pdf">
@@ -313,7 +312,6 @@
                     <option value="Pendente">Pendente</option>
                 </select>
             </div>
-
             <div class="card border-green">
                 <h3>Materiais Pendentes</h3>
                 <div class="tip-box">💡 Liste insumos ou materiais críticos faltantes. Se não houver pendências, digite "Nenhum".</div>
@@ -468,7 +466,6 @@
             containerLista.innerHTML = "<div style='color:#666;font-size:13px;'>Escolha seu nome acima para listar seus RDOs pendentes de Check-out.</div>";
             return;
         }
-
         const meusRdos = rdosAbertos.filter(r => r.lider.trim().toLowerCase() === liderSelecionado.trim().toLowerCase());
 
         if (meusRdos.length === 0) {
@@ -593,7 +590,6 @@
         });
         atualizarChipsColaboradores();
     }
-
     function preencherDropdown(id, lista, textoPadrao = "Escolher") {
         const select = document.getElementById(id);
         if (!select) return;
@@ -643,7 +639,7 @@
             return;
         }
 
-              const fotoInput = document.getElementById('fotos');
+        const fotoInput = document.getElementById('fotos');
         const arquivos = fotoInput ? fotoInput.files : [];
 
         if (arquivos.length > 10) {
@@ -716,6 +712,7 @@
             dados.fotos = resultadoLote.filter(item => item && item.base64);
             callback(dados);
         });
+    }
 
     function gerarTextoRDO(d) {
         let msgPronta = "";
@@ -770,7 +767,6 @@
             alert("Comprovante estruturado e copiado!");
         });
     }
-
     function resetarBotaoVerde() {
         const botaoVerde = document.getElementById('btnEnviarPrincipal');
         if (botaoVerde) {
